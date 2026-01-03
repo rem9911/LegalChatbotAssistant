@@ -1,0 +1,58 @@
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ChatService } from './service/chat.service';
+import { ChatMessage } from './models/chat.models';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, FormsModule], // On a besoin de FormsModule pour [(ngModel)]
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.css']
+})
+export class AppComponent {
+  messages: ChatMessage[] = [
+    { 
+      content: "Bonjour Maître ! Je suis votre assistant juridique. Quelle est votre question sur le Code de la Consommation ?", 
+      sender: 'bot', 
+      timestamp: new Date() 
+    }
+  ];
+  userInput: string = '';
+  isLoading: boolean = false;
+
+  constructor(private chatService: ChatService) {}
+
+  sendMessage() {
+    if (!this.userInput.trim()) return;
+
+    // 1. Ajouter le message utilisateur
+    const query = this.userInput;
+    this.messages.push({ content: query, sender: 'user', timestamp: new Date() });
+    this.userInput = '';
+    this.isLoading = true;
+
+    // 2. Appel API
+    this.chatService.sendMessage(query).subscribe({
+      next: (resp) => {
+        this.messages.push({
+          content: resp.answer,
+          sender: 'bot',
+          sources: resp.sources, // On stocke les sources pour les afficher
+          timestamp: new Date()
+        });
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error(err);
+        this.messages.push({
+          content: "Erreur de connexion au serveur juridique.",
+          sender: 'bot',
+          timestamp: new Date()
+        });
+        this.isLoading = false;
+      }
+    });
+  }
+}

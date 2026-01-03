@@ -1,0 +1,75 @@
+<div class="flex flex-col h-screen max-w-4xl mx-auto bg-white shadow-2xl overflow-hidden">
+  
+  <header class="bg-slate-800 text-white p-4 shadow-md flex items-center justify-center gap-2">
+    <span class="text-2xl">⚖️</span>
+    <h1 class="text-xl font-bold tracking-wide">Legal AI Assistant</h1>
+  </header>
+
+  <div class="flex-1 overflow-y-auto p-4 space-y-6 bg-slate-50">
+    
+    @for (msg of messages; track $index) {
+      <div class="flex w-full" 
+           [class.justify-end]="msg.sender === 'user'" 
+           [class.justify-start]="msg.sender === 'bot'">
+        
+        <div class="max-w-[85%] p-4 rounded-2xl shadow-sm relative text-sm md:text-base"
+             [ngClass]="{
+               'bg-blue-600 text-white rounded-br-none': msg.sender === 'user',
+               'bg-white text-slate-800 border border-gray-200 rounded-bl-none': msg.sender === 'bot'
+             }">
+          
+          <p class="leading-relaxed whitespace-pre-wrap">{{ msg.content }}</p>
+
+          @if (msg.sources && msg.sources.length > 0) {
+            <div class="mt-3 pt-3 border-t border-opacity-20 border-gray-500 text-xs">
+              <p class="font-semibold mb-1 opacity-80">📚 Sources juridiques :</p>
+              <ul class="space-y-1">
+                @for (src of msg.sources; track src.article_number) {
+                  <li class="flex justify-between gap-2">
+                    <span class="font-bold underline decoration-dotted">Art. {{ src.article_number }}</span>
+                    <span class="opacity-70">PERTINENCE: {{ (src.score * 100) | number:'1.0-0' }}%</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (isLoading) {
+      <div class="flex justify-start">
+        <div class="bg-white border border-gray-200 p-4 rounded-2xl rounded-bl-none shadow-sm flex gap-1 items-center">
+          <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
+          <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+          <div class="w-2 h-2 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="p-4 bg-white border-t border-gray-100">
+    <div class="relative flex items-center gap-2">
+      <input 
+        [(ngModel)]="userInput" 
+        (keyup.enter)="sendMessage()" 
+        [disabled]="isLoading"
+        type="text" 
+        placeholder="Posez votre question juridique..." 
+        class="w-full py-3 px-5 pr-12 bg-gray-100 rounded-full border border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all disabled:opacity-50 text-sm"
+      >
+      
+      <button 
+        (click)="sendMessage()" 
+        [disabled]="!userInput || isLoading"
+        class="absolute right-2 p-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:bg-gray-300 transition-colors shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+        </svg>
+      </button>
+    </div>
+    <div class="text-center mt-2">
+      <small class="text-xs text-gray-400">L'IA peut faire des erreurs. Vérifiez toujours les textes de loi.</small>
+    </div>
+  </div>
+</div>
