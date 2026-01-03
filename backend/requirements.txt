@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+pydantic-settings
+sqlmodel
+psycopg2-binary
+pgvector
+asyncpg
+python-multipart
+sentence-transformers
+openai>=1.0.0
