@@ -21,6 +21,7 @@ export class AppComponent {
   ];
   userInput: string = '';
   isLoading: boolean = false;
+  currentMode: 'naive' | 'advanced' = 'advanced';
 
   constructor(private chatService: ChatService) {}
 
@@ -34,7 +35,7 @@ export class AppComponent {
     this.isLoading = true;
 
     // 2. Appel API
-    this.chatService.sendMessage(query).subscribe({
+    this.chatService.sendMessage(query, this.currentMode).subscribe({
       next: (resp) => {
         this.messages.push({
           content: resp.answer,

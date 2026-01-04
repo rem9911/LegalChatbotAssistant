@@ -10,21 +10,18 @@ router = APIRouter()
 
 @router.post("/message", response_model=ChatResponse)
 async def chat_endpoint(request: ChatRequest):
-    # ✅ INSTANCIE SEULEMENT AU MOMENT DE L'APPEL
+    # Lazy Import
     from app.rag.rag_engine import RagEngine
     rag = RagEngine()
     
     start = time.time()
-
-    print(f"📩 Question reçue : {request.query}")
-    relevant_docs = rag.retrieve(request.query)
-
+    
+    # ON PASSE LE MODE ICI (naive ou advanced)
+    relevant_docs = rag.retrieve(request.query, mode=request.mode)
+    
     if not relevant_docs:
-        return ChatResponse(
-            answer="Désolé, je n'ai trouvé aucun texte de loi correspondant dans ma base.",
-            sources=[],
-            processing_time=time.time() - start
-        )
+        # ... gestion erreur ...
+        pass # (Garde ton code existant ici)
 
     ai_answer = rag.generate(request.query, relevant_docs)
 

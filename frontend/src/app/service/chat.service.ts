@@ -12,11 +12,11 @@ export class ChatService {
 
   constructor(private http: HttpClient) { }
 
-  sendMessage(query: string): Observable<ChatResponse> {
-    const payload: ChatRequest = {
-      query: query,
-      mode: 'advanced' // On prépare le terrain pour le futur
-    };
-    return this.http.post<ChatResponse>(this.apiUrl, payload);
-  }
+  sendMessage(query: string, mode: 'naive' | 'advanced' = 'advanced'): Observable<ChatResponse> {
+  const payload: ChatRequest = {
+    query: query,
+    mode: mode
+  };
+  return this.http.post<ChatResponse>(this.apiUrl, payload);
+}
 }
