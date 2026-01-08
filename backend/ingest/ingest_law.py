@@ -1,5 +1,4 @@
 import os
-
 # --- FIX CRITIQUE POUR MAC M1/M2/M3 ---
 # Désactive le parallélisme des tokenizers qui fait planter le script
 os.environ["TOKENIZERS_PARALLELISM"] = "false"

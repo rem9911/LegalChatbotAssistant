@@ -21,7 +21,7 @@ export class AppComponent {
   ];
   userInput: string = '';
   isLoading: boolean = false;
-  currentMode: 'naive' | 'advanced' = 'advanced';
+  currentMode: 'naive' | 'advanced' | 'compare' = 'advanced';
 
   constructor(private chatService: ChatService) {}
 
@@ -37,21 +37,29 @@ export class AppComponent {
     // 2. Appel API
     this.chatService.sendMessage(query, this.currentMode).subscribe({
       next: (resp) => {
-        this.messages.push({
-          content: resp.answer,
-          sender: 'bot',
-          sources: resp.sources, // On stocke les sources pour les afficher
-          timestamp: new Date()
-        });
+        
+        // Cas 1 : Réponse Comparaison
+        if (resp.comparison) {
+            this.messages.push({
+                sender: 'bot',
+                timestamp: new Date(),
+                comparisonData: resp.comparison // On stocke les deux résultats
+            });
+        } 
+        // Cas 2 : Réponse Standard
+        else {
+            this.messages.push({
+                content: resp.answer,
+                sender: 'bot',
+                sources: resp.sources,
+                timestamp: new Date()
+            });
+        }
         this.isLoading = false;
       },
       error: (err) => {
         console.error(err);
-        this.messages.push({
-          content: "Erreur de connexion au serveur juridique.",
-          sender: 'bot',
-          timestamp: new Date()
-        });
+        this.messages.push({ content: "Erreur serveur.", sender: 'bot', timestamp: new Date() });
         this.isLoading = false;
       }
     });
