@@ -92,145 +92,210 @@
 </div> -->
 
 <!-- frontend/src/app/app.component.html -->
-<div class="flex flex-col h-screen max-w-6xl mx-auto bg-white shadow-2xl overflow-hidden">
-  
-  <header class="bg-slate-800 text-white p-4 shadow-md flex flex-col md:flex-row items-center justify-between gap-4">
+<div
+  class="flex flex-col h-screen max-w-6xl mx-auto bg-white shadow-2xl overflow-hidden"
+>
+  <header
+    class="bg-slate-800 text-white p-4 shadow-md flex flex-col md:flex-row items-center justify-between gap-4"
+  >
     <div class="flex items-center gap-2">
       <span class="text-2xl">⚖️</span>
       <h1 class="text-xl font-bold tracking-wide">Legal AI Assistant</h1>
     </div>
 
     <div class="flex bg-slate-700 rounded-lg p-1">
-      <button (click)="currentMode = 'naive'" class="px-3 py-1 rounded-md text-sm transition-all"
-        [ngClass]="currentMode === 'naive' ? 'bg-white text-slate-900 font-bold' : 'text-slate-300 hover:text-white'">
-        Naïf
+      <button
+        (click)="currentMode = 'naive'"
+        class="px-3 py-1 rounded-md text-sm transition-all"
+        [ngClass]="
+          currentMode === 'naive'
+            ? 'bg-white text-slate-900 font-bold'
+            : 'text-slate-300 hover:text-white'
+        "
+      >
+        Naive
       </button>
-      <button (click)="currentMode = 'advanced'" class="px-3 py-1 rounded-md text-sm transition-all"
-        [ngClass]="currentMode === 'advanced' ? 'bg-blue-500 text-white font-bold' : 'text-slate-300 hover:text-white'">
-        Avancé
+      <button
+        (click)="currentMode = 'advanced'"
+        class="px-3 py-1 rounded-md text-sm transition-all"
+        [ngClass]="
+          currentMode === 'advanced'
+            ? 'bg-blue-500 text-white font-bold'
+            : 'text-slate-300 hover:text-white'
+        "
+      >
+        Advanced
       </button>
-      <button (click)="currentMode = 'compare'" class="px-3 py-1 rounded-md text-sm transition-all border-l border-slate-600 ml-1"
-        [ngClass]="currentMode === 'compare' ? 'bg-purple-600 text-white font-bold shadow-[0_0_15px_rgba(147,51,234,0.5)]' : 'text-purple-300 hover:text-white'">
-        ⚔️ Comparer
+      <button
+        (click)="currentMode = 'compare'"
+        class="px-3 py-1 rounded-md text-sm transition-all border-l border-slate-600 ml-1"
+        [ngClass]="
+          currentMode === 'compare'
+            ? 'bg-purple-600 text-white font-bold shadow-[0_0_15px_rgba(147,51,234,0.5)]'
+            : 'text-purple-300 hover:text-white'
+        "
+      >
+        ⚔️ Compare
       </button>
     </div>
   </header>
 
   <div class="flex-1 overflow-y-auto p-4 space-y-6 bg-slate-50">
-    
-    @for (msg of messages; track $index) {
-      
-      @if (msg.sender === 'user') {
-        <div class="flex justify-end w-full">
-            <div class="max-w-[85%] p-4 rounded-2xl rounded-br-none bg-blue-600 text-white shadow-sm">
-                <p>{{ msg.content }}</p>
-            </div>
-        </div>
-      }
-
-      @if (msg.sender === 'bot' && !msg.comparisonData) {
-        <div class="flex justify-start w-full">
-            <div class="max-w-[85%] p-4 rounded-2xl rounded-bl-none bg-white text-slate-800 border border-gray-200 shadow-sm">
-                <p class="whitespace-pre-wrap">{{ msg.content }}</p>
-                @if (msg.sources && msg.sources.length > 0) {
-                    <div class="mt-3 pt-3 border-t border-gray-100 text-xs">
-                        <p class="font-bold text-slate-500 mb-2">📚 Sources :</p>
-                        <ul class="space-y-1">
-                            @for (src of msg.sources; track src.article_number) {
-                                <li class="flex justify-between">
-                                    <span class="font-semibold text-blue-600">{{ src.article_number }}</span>
-                                    <span [ngClass]="src.score > 0.8 ? 'text-green-600' : 'text-amber-600'">
-                                        {{ (src.score * 100) | number:'1.0-0' }}%
-                                    </span>
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                }
-            </div>
-        </div>
-      }
-
-      @if (msg.comparisonData) {
-        <div class="w-full bg-slate-200 p-4 rounded-xl border border-slate-300 shadow-inner">
-            <div class="flex items-center gap-2 mb-3 text-slate-600 uppercase text-xs font-bold tracking-wider">
-                <span>⚔️ Rapport de Comparaison</span>
-            </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-gray-400">
-                    <h3 class="font-bold text-gray-600 mb-2 flex justify-between">
-                        🤖 Approche Naïve
-                        <span class="text-xs font-normal bg-gray-100 px-2 py-1 rounded">
-                            {{ msg.comparisonData.naive.processing_time | number:'1.2-2' }}s
-                        </span>
-                    </h3>
-                    <p class="text-sm text-slate-700 whitespace-pre-wrap mb-4">{{ msg.comparisonData.naive.answer }}</p>
-                    
-                    <div class="bg-gray-50 p-2 rounded text-xs">
-                        <p class="font-semibold text-gray-500 mb-1">Sources récupérées :</p>
-                        @for (src of msg.comparisonData.naive.sources; track src.article_number) {
-                            <div class="flex justify-between py-1 border-b border-gray-200 last:border-0">
-                                <span>{{ src.article_number }}</span>
-                                <span class="text-gray-500">{{ (src.score * 100) | number:'1.0-0' }}%</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-                <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-blue-500 ring-2 ring-blue-50 ring-opacity-50">
-                    <h3 class="font-bold text-blue-600 mb-2 flex justify-between">
-                        🚀 Approche Avancée
-                        <span class="text-xs font-normal bg-blue-50 px-2 py-1 rounded">
-                            {{ msg.comparisonData.advanced.processing_time | number:'1.2-2' }}s
-                        </span>
-                    </h3>
-                    <p class="text-sm text-slate-800 whitespace-pre-wrap mb-4">{{ msg.comparisonData.advanced.answer }}</p>
-                    
-                    <div class="bg-blue-50 p-2 rounded text-xs">
-                        <p class="font-semibold text-blue-500 mb-1">Sources pertinentes (Reranked) :</p>
-                        @for (src of msg.comparisonData.advanced.sources; track src.article_number) {
-                            <div class="flex justify-between py-1 border-b border-blue-100 last:border-0">
-                                <span class="font-bold text-blue-700">{{ src.article_number }}</span>
-                                <span [ngClass]="src.score > 0.9 ? 'text-green-600 font-bold' : 'text-blue-600'">
-                                    {{ (src.score * 100) | number:'1.0-0' }}%
-                                </span>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-            </div>
-        </div>
-      }
-
-    }
-
-    @if (isLoading) {
-      <div class="flex justify-center p-4">
-        <span class="animate-pulse text-slate-400 text-sm">Analyse juridique en cours...</span>
+    @for (msg of messages; track $index) { @if (msg.sender === 'user') {
+    <div class="flex justify-end w-full">
+      <div
+        class="max-w-[85%] p-4 rounded-2xl rounded-br-none bg-blue-600 text-white shadow-sm"
+      >
+        <p>{{ msg.content }}</p>
       </div>
+    </div>
+    } @if (msg.sender === 'bot' && !msg.comparisonData) {
+    <div class="flex justify-start w-full">
+      <div
+        class="max-w-[85%] p-4 rounded-2xl rounded-bl-none bg-white text-slate-800 border border-gray-200 shadow-sm"
+      >
+        <p class="whitespace-pre-wrap">{{ msg.content }}</p>
+        @if (msg.sources && msg.sources.length > 0) {
+        <div class="mt-3 pt-3 border-t border-gray-100 text-xs">
+          <p class="font-bold text-slate-500 mb-2">📚 Sources:</p>
+          <ul class="space-y-1">
+            @for (src of msg.sources; track src.article_number) {
+            <li class="flex justify-between">
+              <span class="font-semibold text-blue-600">{{
+                src.article_number
+              }}</span>
+              <span
+                [ngClass]="
+                  src.score > 0.8 ? 'text-green-600' : 'text-amber-600'
+                "
+              >
+                {{ src.score * 100 | number : "1.0-0" }}%
+              </span>
+            </li>
+            }
+          </ul>
+        </div>
+        }
+      </div>
+    </div>
+    } @if (msg.comparisonData) {
+    <div
+      class="w-full bg-slate-200 p-4 rounded-xl border border-slate-300 shadow-inner"
+    >
+      <div
+        class="flex items-center gap-2 mb-3 text-slate-600 uppercase text-xs font-bold tracking-wider"
+      >
+        <span>⚔️ Comparison Report</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-gray-400"
+        >
+          <h3 class="font-bold text-gray-600 mb-2 flex justify-between">
+            🤖 Naive Approach
+            <span class="text-xs font-normal bg-gray-100 px-2 py-1 rounded">
+              {{ msg.comparisonData.naive.processing_time | number : "1.2-2" }}s
+            </span>
+          </h3>
+          <p class="text-sm text-slate-700 whitespace-pre-wrap mb-4">
+            {{ msg.comparisonData.naive.answer }}
+          </p>
+
+          <div class="bg-gray-50 p-2 rounded text-xs">
+            <p class="font-semibold text-gray-500 mb-1">Retrieved Sources:</p>
+            @for (src of msg.comparisonData.naive.sources; track
+            src.article_number) {
+            <div
+              class="flex justify-between py-1 border-b border-gray-200 last:border-0"
+            >
+              <span>{{ src.article_number }}</span>
+              <span class="text-gray-500"
+                >{{ src.score * 100 | number : "1.0-0" }}%</span
+              >
+            </div>
+            }
+          </div>
+        </div>
+
+        <div
+          class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-blue-500 ring-2 ring-blue-50 ring-opacity-50"
+        >
+          <h3 class="font-bold text-blue-600 mb-2 flex justify-between">
+            🚀 Advanced Approach
+            <span class="text-xs font-normal bg-blue-50 px-2 py-1 rounded">
+              {{
+                msg.comparisonData.advanced.processing_time | number : "1.2-2"
+              }}s
+            </span>
+          </h3>
+          <p class="text-sm text-slate-800 whitespace-pre-wrap mb-4">
+            {{ msg.comparisonData.advanced.answer }}
+          </p>
+
+          <div class="bg-blue-50 p-2 rounded text-xs">
+            <p class="font-semibold text-blue-500 mb-1">
+              Relevant Sources (Reranked):
+            </p>
+            @for (src of msg.comparisonData.advanced.sources; track
+            src.article_number) {
+            <div
+              class="flex justify-between py-1 border-b border-blue-100 last:border-0"
+            >
+              <span class="font-bold text-blue-700">{{
+                src.article_number
+              }}</span>
+              <span
+                [ngClass]="
+                  src.score > 0.9 ? 'text-green-600 font-bold' : 'text-blue-600'
+                "
+              >
+                {{ src.score * 100 | number : "1.0-0" }}%
+              </span>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+    } } @if (isLoading) {
+    <div class="flex justify-center p-4">
+      <span class="animate-pulse text-slate-400 text-sm"
+        >Legal analysis in progress...</span
+      >
+    </div>
     }
   </div>
 
   <div class="p-4 bg-white border-t border-gray-100">
     <div class="relative flex items-center gap-2">
-      <input 
-        [(ngModel)]="userInput" 
-        (keyup.enter)="sendMessage()" 
+      <input
+        [(ngModel)]="userInput"
+        (keyup.enter)="sendMessage()"
         [disabled]="isLoading"
-        type="text" 
-        placeholder="Posez votre question juridique..." 
+        type="text"
+        placeholder="Ask your legal question..."
         class="w-full py-3 px-5 pr-12 bg-gray-100 rounded-full border border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all disabled:opacity-50 text-sm"
-      >
-      
-      <button 
-        (click)="sendMessage()" 
+      />
+
+      <button
+        (click)="sendMessage()"
         [disabled]="!userInput || isLoading"
-        class="absolute right-2 p-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:bg-gray-300 transition-colors shadow-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+        class="absolute right-2 p-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:bg-gray-300 transition-colors shadow-sm"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="2"
+          stroke="currentColor"
+          class="w-5 h-5"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"
+          />
         </svg>
       </button>
     </div>

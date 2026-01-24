@@ -9,3 +9,11 @@ asyncpg
 python-multipart
 sentence-transformers
 openai
+langchain_community
+langchain
+langchain_text_splitters
+pypdf
+dotenv
+python-dotenv
+pathlib
+psycopg2

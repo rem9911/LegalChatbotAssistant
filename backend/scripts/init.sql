@@ -1,43 +1,62 @@
 -- backend/scripts/init.sql
 
--- 1. Activation des extensions (CRUCIAL)
+-- 1. Enable Extensions (CRUCIAL)
 CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS unaccent; -- Pour ignorer les accents (recherche mot-clé)
+CREATE EXTENSION IF NOT EXISTS unaccent; -- For accent-insensitive search (keywords)
 
--- 2. Création de la table principale
+-- 2. Create Main Table
 CREATE TABLE IF NOT EXISTS legal_articles (
     id SERIAL PRIMARY KEY,
     
-    -- Identifiants juridiques
-    code_source VARCHAR(100) NOT NULL, -- ex: "Code de la Consommation"
-    article_number VARCHAR(50) NOT NULL, -- ex: "L217-3"
+    -- Legal Identifiers
+    code_source VARCHAR(100) NOT NULL, -- e.g., "Code de la Consommation"
+    article_number VARCHAR(50) NOT NULL, -- e.g., "L217-3"
     
-    -- Contenu textuel
+    -- Text Content
     content TEXT NOT NULL,
     
-    -- Métadonnées (JSONB pour flexibilité : livre, titre, url...)
+    -- Metadata (JSONB for flexibility: book, title, url...)
     metadata JSONB NOT NULL DEFAULT '{}',
     
-    -- Embedding (Vecteur)
-    -- On prévoit 1024 dimensions (compatible avec BGE-M3, le modèle SOTA actuel)
+    -- Embedding (Vector)
+    -- We anticipate 1024 dimensions (compatible with BGE-M3, the current SOTA model)
     embedding vector(1024),
     
-    -- Timestamps pour le suivi
+    -- Tracking Timestamps
     created_at TIMESTAMP DEFAULT NOW(),
     
-    -- Contrainte d'unicité (pour éviter les doublons lors des mises à jour)
-    UNIQUE(code_source, article_number)
+    -- Uniqueness Constraint (to avoid duplicates during updates)
+    UNIQUE(code_source, article_number),
+
+    -- Uniqueness Constraint (to avoid duplicates during updates)
+    UNIQUE(code_source, article_number),
+
+    -- Column for Full-Text Search (Updated via Trigger)
+    content_search tsvector
 );
 
--- 3. Index Vectoriel HNSW (Pour la performance RAG)
--- Permet de trouver les voisins sans scanner toute la table
+-- 3. HNSW Vector Index (For RAG performance)
+-- Allows finding neighbors without scanning the entire table
 CREATE INDEX IF NOT EXISTS legal_articles_embedding_idx 
 ON legal_articles 
 USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
 
--- 4. Index Full-Text Search (Pour la recherche par mots-clés)
--- Utile si l'utilisateur cherche "Article 1240" spécifiquement
+-- 4. Full-Text Search Index (For keyword usage)
+-- Useful if the user searches for "Article 1240" specifically
 CREATE INDEX IF NOT EXISTS legal_articles_fts_idx 
 ON legal_articles 
-USING GIN (to_tsvector('french', content));
+USING GIN (content_search);
+
+-- 5. Trigger Function to update content_search
+CREATE OR REPLACE FUNCTION legal_articles_tsvector_trigger() RETURNS trigger AS $$
+BEGIN
+  NEW.content_search := to_tsvector('french', unaccent(NEW.content));
+  RETURN NEW;
+END
+$$ LANGUAGE plpgsql;
+
+-- 6. Trigger application
+DROP TRIGGER IF EXISTS tsvectorupdate ON legal_articles;
+CREATE TRIGGER tsvectorupdate BEFORE INSERT OR UPDATE
+ON legal_articles FOR EACH ROW EXECUTE PROCEDURE legal_articles_tsvector_trigger();

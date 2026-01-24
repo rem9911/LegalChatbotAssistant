@@ -7,14 +7,14 @@ import { ChatMessage } from './models/chat.models';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule], // On a besoin de FormsModule pour [(ngModel)]
+  imports: [CommonModule, FormsModule], // We need FormsModule for [(ngModel)]
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent {
   messages: ChatMessage[] = [
     { 
-      content: "Bonjour Maître ! Je suis votre assistant juridique. Quelle est votre question sur le Code de la Consommation ?", 
+      content: "Hello! I am your legal AI assistant. How can I help you with Consumer Law?", 
       sender: 'bot', 
       timestamp: new Date() 
     }
@@ -28,25 +28,25 @@ export class AppComponent {
   sendMessage() {
     if (!this.userInput.trim()) return;
 
-    // 1. Ajouter le message utilisateur
+    // 1. Add user message
     const query = this.userInput;
     this.messages.push({ content: query, sender: 'user', timestamp: new Date() });
     this.userInput = '';
     this.isLoading = true;
 
-    // 2. Appel API
+    // 2. API Call
     this.chatService.sendMessage(query, this.currentMode).subscribe({
       next: (resp) => {
         
-        // Cas 1 : Réponse Comparaison
+        // Case 1: Comparison Response
         if (resp.comparison) {
             this.messages.push({
                 sender: 'bot',
                 timestamp: new Date(),
-                comparisonData: resp.comparison // On stocke les deux résultats
+                comparisonData: resp.comparison // We store both results
             });
         } 
-        // Cas 2 : Réponse Standard
+        // Case 2: Standard Response
         else {
             this.messages.push({
                 content: resp.answer,
@@ -59,7 +59,7 @@ export class AppComponent {
       },
       error: (err) => {
         console.error(err);
-        this.messages.push({ content: "Erreur serveur.", sender: 'bot', timestamp: new Date() });
+        this.messages.push({ content: "Server error.", sender: 'bot', timestamp: new Date() });
         this.isLoading = false;
       }
     });

@@ -7,7 +7,7 @@ import { ChatRequest, ChatResponse } from '../models/chat.models';
   providedIn: 'root'
 })
 export class ChatService {
-  // L'URL de ton API Python (CORS est déjà configuré côté Python pour accepter tout)
+  // URL of your Python API (CORS is already configured on Python side to accept everything)
   private apiUrl = 'http://localhost:8000/api/message';
 
   constructor(private http: HttpClient) { }
