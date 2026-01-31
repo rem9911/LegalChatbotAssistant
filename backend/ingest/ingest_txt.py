@@ -199,56 +199,36 @@ SOURCE_FILE = "./data/code_consommation.txt"
 EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 
 def clean_file_content(text):
-    """Nettoyage global avant découpage"""
-    # Supprime les sauts de page
     text = text.replace('\x0c', '')
-    # Supprime les pieds de page répétitifs (Code de la consommation...)
-    text = re.sub(r"Code de la consommation - Dernière modification.*", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"Code de la consommation - Dernière modification.*", 
+        "", 
+        text, 
+        flags=re.IGNORECASE
+    )
     return text
 
 def parse_articles_strict(full_text):
-    """
-    Découpe le texte manuellement en repérant les positions des 'Article X'.
-    Retourne une liste de tuples (article_number, content).
-    """
-    # Regex AMÉLIORÉ pour trouver le début d'un article
-    # (?m) = multiline (pour que ^ matche le début de ligne)
-    # \s* = espaces optionnels avant "Article" (parfois il y a des espaces/tabs)
-    # On capture : (1) Type (L/R/D) et (2) Le numéro complet
-    # Le numéro peut être : 221-18, 221-18-1, 221-18b, etc.
+    # Regex
     pattern = re.compile(r"(?m)^\s*Article\s+(L|R|D)\.?\s*(\d+(?:-\d+)?(?:-\d+)?[a-zA-Z]*)")
-    
-    # On trouve toutes les occurences (positions)
     matches = list(pattern.finditer(full_text))
-    
     articles = []
-    
-    print(f"   📊 {len(matches)} balises 'Article' trouvées.")
+    print(f"   📊 {len(matches)} 'Article' found.")
 
     for i in range(len(matches)):
-        # Début de l'article courant
+        # Beggining of current article
         start_index = matches[i].start()
-        
-        # Fin de l'article courant = Début du prochain article
-        # Si c'est le dernier, on va jusqu'au bout du fichier
         if i < len(matches) - 1:
             end_index = matches[i+1].start()
         else:
             end_index = len(full_text)
-            
-        # Extraction du texte brut
         raw_content = full_text[start_index:end_index].strip()
         
-        # Récupération du numéro propre (ex: L221-17) grâce au regex
+        # Clean number retrieval
         match = matches[i]
         type_art = match.group(1).upper() # L, R, D
         num_art = match.group(2).replace(" ", "").replace(".", "")
         article_number = f"{type_art}{num_art}"
-        
-        # Petit nettoyage du contenu (on enlève les titres de section qui traînent à la fin)
-        # Ex: Si on trouve "Section 6..." tout à la fin, on pourrait le couper, 
-        # mais gardons-le pour le contexte, c'est acceptable.
-        
         articles.append((article_number, raw_content))
         
     return articles
@@ -280,7 +260,6 @@ def ingest_strict():
         print(f"❌ Erreur connexion Pi : {e}")
         return
 
-    # On recrée la table pour être PROPRE
     cur.execute("""
         CREATE TABLE IF NOT EXISTS legal_articles (
             id bigserial PRIMARY KEY,
@@ -292,28 +271,21 @@ def ingest_strict():
             embedding vector(1024)
         );
     """)
-    
-    # Récupérer les existants pour ne pas tout refaire si on relance
     cur.execute("SELECT article_number FROM legal_articles;")
     existing_ids = {row[0] for row in cur.fetchall()}
-    
-    # 4. Chargement Modèle
-    # On ne charge le modèle que s'il y a des trucs à insérer
     articles_to_process = [a for a in articles_data if a[0] not in existing_ids]
     
     if not articles_to_process:
         print("🎉 Tous les articles sont déjà en base !")
         return
 
-    print(f"🧠 Chargement du modèle Qwen (CPU) pour traiter {len(articles_to_process)} articles...")
+    print(f"Loading of Qwen Model (CPU) to process {len(articles_to_process)} articles...")
     model = SentenceTransformer(EMBEDDING_MODEL, trust_remote_code=True, device="cpu")
     
-    print("🌊 Insertion en base...")
+    print("Inserting...")
     count = 0
     
     for article_number, content in articles_to_process:
-        
-        # Tuning Qwen: Instruction pour améliorer la recherche
         task_instruction = f"Instruct: Retrieve relevant legal passages for the following query\nQuery: {content}"
         vector = model.encode(task_instruction).tolist()
         
@@ -334,12 +306,12 @@ def ingest_strict():
         
         count += 1
         if count % 50 == 0:
-            print(f"   💾 {count}/{len(articles_to_process)} articles insérés...", end='\r')
+            print(f"   💾 {count}/{len(articles_to_process)} articles inserted...", end='\r')
 
     conn.commit()
     cur.close()
     conn.close()
-    print(f"\n🎉 TERMINÉ ! {count} articles insérés proprement.")
+    print(f"\n FINISHED ! {count} articles inserted.")
 
 if __name__ == "__main__":
     ingest_strict()
