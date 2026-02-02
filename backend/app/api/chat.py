@@ -55,3 +55,42 @@ async def chat_endpoint(request: ChatRequest):
             sources=relevant_docs,
             processing_time=time.time() - start
         )
+
+# # --- STREAMING ENDPOINT ---
+# @router.post("/stream")
+# async def stream_endpoint(request: ChatRequest):
+#     from fastapi.responses import StreamingResponse
+#     from app.rag.rag_engine import RagEngine
+#     import json
+    
+#     rag = RagEngine.get_instance()
+    
+#     def generate_sse():
+#         start = time.time()
+        
+#         # 1. Retrieve sources
+#         relevant_docs = rag.retrieve(request.query, mode=request.mode)
+        
+#         # 2. Send sources as first SSE event
+#         sources_data = [
+#             {"article_number": s.article_number, "score": s.score, "content": s.content[:200] + "..."}
+#             for s in relevant_docs
+#         ]
+#         yield f"event: sources\ndata: {json.dumps(sources_data)}\n\n"
+        
+#         # 3. Stream AI response tokens
+#         for token in rag.generate_stream(request.query, relevant_docs):
+#             yield f"event: token\ndata: {json.dumps({'token': token})}\n\n"
+        
+#         # 4. Send completion event
+#         yield f"event: done\ndata: {json.dumps({'processing_time': time.time() - start})}\n\n"
+    
+#     return StreamingResponse(
+#         generate_sse(),
+#         media_type="text/event-stream",
+#         headers={
+#             "Cache-Control": "no-cache",
+#             "Connection": "keep-alive",
+#             "X-Accel-Buffering": "no"
+#         }
+#     )

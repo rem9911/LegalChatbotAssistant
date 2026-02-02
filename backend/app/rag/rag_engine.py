@@ -83,8 +83,9 @@ class RagEngine:
     @property
     def embedder(self):
         if self._embedder is None:
-            logger.info("🔄 Loading Embedder (BGE-M3)...")
+            logger.info("🔄 Loading Embedder (Qwen3-Embedding)...")
             from sentence_transformers import SentenceTransformer
+            # Note: Don't specify device to avoid meta tensor issues with Qwen models
             self._embedder = SentenceTransformer(EMBEDDING_MODEL, trust_remote_code=True, device="cpu")
         return self._embedder
 
@@ -205,24 +206,35 @@ class RagEngine:
         return results
 
     def _rerank(self, query: str, sources: List[Source], top_k=5) -> List[Source]:
-        """The supreme judge: reorders candidates"""
-        if not sources: return []
+        """Reorders candidates based on semantic relevance to the query."""
+        if not sources: 
+            return []
         
         # CrossEncoder expects pairs [Question, Text]
         pairs = [[query, doc.content] for doc in sources]
         raw_scores = self.reranker.predict(pairs)
         
-        # Update scores and sort
-        # Sigmoid
+        # Debug: log raw score distribution
+        logger.info(f"   Reranker raw scores: min={min(raw_scores):.2f}, max={max(raw_scores):.2f}, mean={sum(raw_scores)/len(raw_scores):.2f}")
+        
         for i, doc in enumerate(sources):
-            # If the score comes from Keyword Search with a boost (+50), keep it at the top
+            # If the score comes from Keyword Search with exact match boost (+50), keep it at the top
             if doc.score > 20.0: 
                 doc.score = 0.9999
             else:
-                doc.score = float(1 / (1 + math.exp(-raw_scores[i])))
+                # Calibrated sigmoid: reflects ABSOLUTE relevance
+                # BGE-reranker scores typically range from -10 to +10
+                # We use sigmoid which naturally maps: 0 → 50%, +5 → 99%, -5 → 1%
+                raw = raw_scores[i]
+                doc.score = float(1 / (1 + math.exp(-raw)))
         
         # Sort descending by new score
         ranked_sources = sorted(sources, key=lambda x: x.score, reverse=True)
+        
+        # Log top results for debugging
+        for i, doc in enumerate(ranked_sources[:3]):
+            logger.info(f"   #{i+1}: {doc.article_number} (score: {doc.score:.2%}), raw: {raw_scores[i]:.2f}")
+        
         return ranked_sources[:top_k]
 
     # --- MAIN ENTRY POINT ---
@@ -240,21 +252,24 @@ class RagEngine:
             
             elif mode == "advanced":
                 # 1. Hybrid Retrieval (Broad Recall)
-                # Take a broad selection (top 50 vectors + top 50 keywords)
-                vector_docs = self._vector_search(query_vector, limit=50)
-                keyword_docs = self._keyword_search(query, limit=50)
+                vector_docs = self._vector_search(query_vector, limit=25)
+                keyword_docs = self._keyword_search(query, limit=25)
+                
+                # Log all retrieved articles for debugging
+                logger.info(f"   📦 Vector docs ({len(vector_docs)}): {[f'{d.article_number}({d.score:.2f})' for d in vector_docs[:10]]}...")
+                logger.info(f"   📦 Keyword docs ({len(keyword_docs)}): {[f'{d.article_number}({d.score:.2f})' for d in keyword_docs[:10]]}...")
                 
                 # 2. Deduplication (Fusion)
                 # Use a dictionary to avoid duplicates (key = article_number)
                 all_docs_map = {doc.article_number: doc for doc in vector_docs + keyword_docs}
                 unique_docs = list(all_docs_map.values())
                 
-                logger.info(f"   Candidates: {len(unique_docs)} uniques (V:{len(vector_docs)} + K:{len(keyword_docs)})")
+                logger.info(f"   🔀 After fusion: {len(unique_docs)} uniques")
                 
                 # 3. Reranking (Precision)
                 final_docs = self._rerank(query, unique_docs, top_k=5)
                 if final_docs:
-                     logger.info(f"   Top result: {final_docs[0].article_number} (score: {final_docs[0].score:.4f})")
+                     logger.info(f"   ✅ Top result: {final_docs[0].article_number} (score: {final_docs[0].score:.2%})")
                 return final_docs
                 
         except Exception as e:
@@ -267,9 +282,44 @@ class RagEngine:
         if not sources:
             return "Désolé, je n'ai trouvé aucun article juridique correspondant à votre recherche."
 
+        # Build context with article numbers for reference
+        context_text = "\n\n".join([f"--- ARTICLE {s.article_number} ---\n{s.content}" for s in sources])
+        article_numbers = [s.article_number for s in sources]
+        
+        # IMPROVED PROMPT - More helpful, better citations
+        system_prompt = f"""Tu es un assistant juridique expert en droit de la consommation français.
+
+RÈGLES IMPORTANTES:
+1. Réponds TOUJOURS en français, de manière claire et pédagogique.
+2. Base ta réponse UNIQUEMENT sur les articles fournis ci-dessous.
+3. Cite EXPLICITEMENT les numéros d'articles pertinents dans ta réponse (ex: "Selon l'article L221-18...").
+4. Tu peux UNIQUEMENT citer ces articles: {', '.join(article_numbers)}
+5. Si les articles fournis permettent de répondre même partiellement, donne la meilleure réponse possible.
+6. Ne dis "je ne sais pas" que si AUCUN des articles n'est pertinent.
+7. Sois concis mais complet."""
+
+        user_message = f"ARTICLES JURIDIQUES DISPONIBLES:\n{context_text}\n\nQUESTION DE L'UTILISATEUR:\n{query}"
+        
+        try:
+            logger.info(f"💬 Generating response with {len(sources)} sources: {article_numbers}")
+            response = self.openai_client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": user_message}],
+                temperature=0.3  # Lower temperature for more focused responses
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            logger.error(f"❌ AI Generation Error: {e}")
+            return f"An error occurred during response generation. ({e})"
+
+    def generate_stream(self, query: str, sources: List[Source]):
+        """Generator that yields tokens from OpenAI streaming API."""
+        if not sources:
+            yield "Désolé, je n'ai trouvé aucun article juridique correspondant à votre recherche."
+            return
+
         context_text = "\n\n".join([f"--- ARTICLE {s.article_number} ---\n{s.content}" for s in sources])
         
-        # ENHANCED PROMPT
         system_prompt = (
             "You are a legal assistant expert in French consumer law."
             "Your mission is to answer the user's question using EXCLUSIVELY the legal articles provided below in french."
@@ -280,12 +330,15 @@ class RagEngine:
         user_message = f"AVAILABLE LEGAL ARTICLES:\n{context_text}\n\nUSER QUESTION:\n{query}"
         
         try:
-            logger.info("💬 Sending to AI for response generation...")
-            response = self.openai_client.chat.completions.create(
+            logger.info("💬 Starting streaming response...")
+            stream = self.openai_client.chat.completions.create(
                 model="gpt-3.5-turbo",
                 messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": user_message}],
+                stream=True
             )
-            return response.choices[0].message.content
+            for chunk in stream:
+                if chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
         except Exception as e:
-            logger.error(f"❌ AI Generation Error: {e}")
-            return f"An error occurred during response generation. ({e})"
+            logger.error(f"❌ AI Streaming Error: {e}")
+            yield f"An error occurred during response generation. ({e})"

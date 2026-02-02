@@ -59,7 +59,7 @@
       @if (msg.sender === 'bot' && !msg.comparisonData) {
         <div class="flex justify-start w-full animate-fade-in-up">
           <div class="max-w-[85%] glass-effect rounded-2xl rounded-bl-sm p-5 shadow-xl">
-            <p class="text-slate-200 leading-relaxed whitespace-pre-wrap">{{ msg.content }}</p>
+            <p class="text-slate-200 leading-relaxed whitespace-pre-wrap">{{ msg.content }}<span *ngIf="msg.isStreaming" class="streaming-cursor">▌</span></p>
             
             <!-- Sources -->
             @if (msg.sources && msg.sources.length > 0) {

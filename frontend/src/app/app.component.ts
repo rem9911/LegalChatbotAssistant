@@ -7,7 +7,7 @@ import { ChatMessage } from './models/chat.models';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule], // We need FormsModule for [(ngModel)]
+  imports: [CommonModule, FormsModule],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
@@ -28,32 +28,29 @@ export class AppComponent {
   sendMessage() {
     if (!this.userInput.trim()) return;
 
-    // 1. Add user message
     const query = this.userInput;
     this.messages.push({ content: query, sender: 'user', timestamp: new Date() });
     this.userInput = '';
     this.isLoading = true;
 
-    // 2. API Call
     this.chatService.sendMessage(query, this.currentMode).subscribe({
       next: (resp) => {
-        
-        // Case 1: Comparison Response
+        // Comparison mode
         if (resp.comparison) {
-            this.messages.push({
-                sender: 'bot',
-                timestamp: new Date(),
-                comparisonData: resp.comparison // We store both results
-            });
+          this.messages.push({
+            sender: 'bot',
+            timestamp: new Date(),
+            comparisonData: resp.comparison
+          });
         } 
-        // Case 2: Standard Response
+        // Standard mode
         else {
-            this.messages.push({
-                content: resp.answer,
-                sender: 'bot',
-                sources: resp.sources,
-                timestamp: new Date()
-            });
+          this.messages.push({
+            content: resp.answer,
+            sender: 'bot',
+            sources: resp.sources,
+            timestamp: new Date()
+          });
         }
         this.isLoading = false;
       },

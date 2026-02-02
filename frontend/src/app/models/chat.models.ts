@@ -51,6 +51,7 @@ export interface ChatMessage {
     sender: 'user' | 'bot';
     timestamp: Date;
     sources?: Source[];
+    isStreaming?: boolean; // For streaming animation
     // Pour gérer l'affichage split
     comparisonData?: {
         naive: ChatResult;

@@ -195,7 +195,7 @@ DB_CONFIG = {
     "port": "5432"
 }
 
-SOURCE_FILE = "./data/code_consommation.txt"
+SOURCE_FILE = "./data/code_consommation2.txt"
 EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 
 def clean_file_content(text):
@@ -284,34 +284,44 @@ def ingest_strict():
     
     print("Inserting...")
     count = 0
+    BATCH_SIZE = 25  # Commit every 25 articles to save progress
     
     for article_number, content in articles_to_process:
-        task_instruction = f"Instruct: Retrieve relevant legal passages for the following query\nQuery: {content}"
-        vector = model.encode(task_instruction).tolist()
-        
-        sql = """
-            INSERT INTO legal_articles 
-            (article_number, content, metadata, embedding, content_search, code_source)
-            VALUES (%s, %s, %s, %s, to_tsvector('french', %s), %s);
-        """
-        
-        cur.execute(sql, (
-            article_number, 
-            content, 
-            '{"source": "Code Consommation TXT Strict"}', 
-            vector, 
-            content, 
-            "Code Consommation"
-        ))
-        
-        count += 1
-        if count % 50 == 0:
-            print(f"   💾 {count}/{len(articles_to_process)} articles inserted...", end='\r')
+        try:
+            task_instruction = f"Instruct: Retrieve relevant legal passages for the following query\nQuery: {content}"
+            vector = model.encode(task_instruction).tolist()
+            
+            sql = """
+                INSERT INTO legal_articles 
+                (article_number, content, metadata, embedding, content_search, code_source)
+                VALUES (%s, %s, %s, %s, to_tsvector('french', %s), %s);
+            """
+            
+            cur.execute(sql, (
+                article_number, 
+                content, 
+                '{"source": "Code Consommation TXT Strict"}', 
+                vector, 
+                content, 
+                "Code Consommation"
+            ))
+            
+            count += 1
+            
+            # Commit in batches to save progress
+            if count % BATCH_SIZE == 0:
+                conn.commit()
+                print(f"   💾 {count}/{len(articles_to_process)} articles committed...")
+                
+        except Exception as e:
+            print(f"   ⚠️ Error on {article_number}: {e}")
+            conn.rollback()
+            continue
 
     conn.commit()
     cur.close()
     conn.close()
-    print(f"\n FINISHED ! {count} articles inserted.")
+    print(f"\n✅ FINISHED! {count} articles inserted.")
 
 if __name__ == "__main__":
     ingest_strict()
