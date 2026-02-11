@@ -3,25 +3,6 @@ export interface ChatRequest {
   mode: string;
 }
 
-// export interface Source {
-//   article_number: string;
-//   content: string;
-//   score: number;
-//   metadata: any;
-// }
-
-// export interface ChatResponse {
-//   answer: string;
-//   sources: Source[];
-//   processing_time: number;
-// }
-
-// export interface ChatMessage {
-//   content: string;
-//   sender: 'user' | 'bot';
-//   sources?: Source[];
-//   timestamp: Date;
-// }
 export interface Source {
     article_number: string;
     content: string;
@@ -39,7 +20,6 @@ export interface ChatResponse {
     answer?: string;
     sources?: Source[];
     processing_time?: number;
-    // Nouveau champ optionnel
     comparison?: {
         naive: ChatResult;
         advanced: ChatResult;
@@ -47,12 +27,11 @@ export interface ChatResponse {
 }
 
 export interface ChatMessage {
-    content?: string; // Optionnel car en mode compare, le contenu est dans 'comparison'
+    content?: string;
     sender: 'user' | 'bot';
     timestamp: Date;
     sources?: Source[];
-    isStreaming?: boolean; // For streaming animation
-    // Pour gérer l'affichage split
+    isStreaming?: boolean;
     comparisonData?: {
         naive: ChatResult;
         advanced: ChatResult;

@@ -9,11 +9,15 @@ asyncpg
 python-multipart
 sentence-transformers
 openai
-langchain_community
 langchain
+langchain-community
+langchain-openai
 langchain_text_splitters
 pypdf
 dotenv
 python-dotenv
 pathlib
 psycopg2
+datasets
+ragas
+torch

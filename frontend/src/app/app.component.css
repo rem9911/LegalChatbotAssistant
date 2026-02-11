@@ -1,7 +1,6 @@
-/* Streaming cursor animation */
 .streaming-cursor {
   animation: blink 1s step-end infinite;
-  color: #818cf8; /* indigo-400 */
+  color: #818cf8;
 }
 
 @keyframes blink {

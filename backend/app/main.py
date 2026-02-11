@@ -12,16 +12,14 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 app = FastAPI(title="Legal AI Chatbot API")
 
-# Autoriser Angular (localhost:4200) à nous parler
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # On met "*" pour le dev, on restreindra plus tard
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# On branche les routes
 app.include_router(chat.router, prefix="/api")
 
 @app.get("/")

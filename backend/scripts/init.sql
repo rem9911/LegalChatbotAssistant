@@ -2,48 +2,38 @@
 
 -- 1. Enable Extensions (CRUCIAL)
 CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS unaccent; -- For accent-insensitive search (keywords)
+CREATE EXTENSION IF NOT EXISTS unaccent;
 
 -- 2. Create Main Table
 CREATE TABLE IF NOT EXISTS legal_articles (
     id SERIAL PRIMARY KEY,
     
-    -- Legal Identifiers
-    code_source VARCHAR(100) NOT NULL, -- e.g., "Code de la Consommation"
-    article_number VARCHAR(50) NOT NULL, -- e.g., "L217-3"
+ 
+    code_source VARCHAR(100) NOT NULL,
+    article_number VARCHAR(50) NOT NULL, 
     
-    -- Text Content
     content TEXT NOT NULL,
     
-    -- Metadata (JSONB for flexibility: book, title, url...)
     metadata JSONB NOT NULL DEFAULT '{}',
     
-    -- Embedding (Vector)
-    -- We anticipate 1024 dimensions (compatible with BGE-M3, the current SOTA model)
     embedding vector(1024),
     
-    -- Tracking Timestamps
     created_at TIMESTAMP DEFAULT NOW(),
     
-    -- Uniqueness Constraint (to avoid duplicates during updates)
     UNIQUE(code_source, article_number),
 
-    -- Uniqueness Constraint (to avoid duplicates during updates)
     UNIQUE(code_source, article_number),
 
-    -- Column for Full-Text Search (Updated via Trigger)
     content_search tsvector
 );
 
 -- 3. HNSW Vector Index (For RAG performance)
--- Allows finding neighbors without scanning the entire table
 CREATE INDEX IF NOT EXISTS legal_articles_embedding_idx 
 ON legal_articles 
 USING hnsw (embedding vector_cosine_ops)
 WITH (m = 16, ef_construction = 64);
 
 -- 4. Full-Text Search Index (For keyword usage)
--- Useful if the user searches for "Article 1240" specifically
 CREATE INDEX IF NOT EXISTS legal_articles_fts_idx 
 ON legal_articles 
 USING GIN (content_search);

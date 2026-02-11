@@ -1,6 +1,7 @@
 # version: '3.9'
 
 services:
+  # Commented because it is now running on raspberry pi
   # postgres:
   #   image: pgvector/pgvector:pg16
   #   container_name: legal-ai-db
@@ -33,6 +34,8 @@ services:
     #   postgres:
     #     condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    
+  # Commented because it is now running on raspberry pi
   # pgadmin:
   #   image: dpage/pgadmin4
   #   container_name: legal-ai-pgadmin

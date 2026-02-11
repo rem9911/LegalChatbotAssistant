@@ -2,7 +2,7 @@
 RAG Evaluation Script using RAGAS
 Compares Naive vs Advanced mode on legal questions
 """
-
+print('debut')
 import json
 import time
 import os
@@ -10,9 +10,11 @@ import sys
 
 # Add backend to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
-
+print('import de datasets')
 from datasets import Dataset
+print('import de ragas')
 from ragas import evaluate
+print('import de metrics')
 from ragas.metrics import (
     faithfulness,
     answer_relevancy,
@@ -31,6 +33,7 @@ def load_test_data(filepath: str):
 
 def run_rag_pipeline(questions: list, mode: str = "advanced"):
     """Run RAG pipeline on all questions and collect results"""
+    print('import de RagEngine')
     from backend.app.rag.rag_engine import RagEngine
     
     rag = RagEngine.get_instance()
